@@ -1,0 +1,7 @@
+.git
+__pycache__
+.pytest_cache
+.env
+tests
+docs
+AYUSH Multi-Agent RAG MLOps-Aligned Build Plan.md

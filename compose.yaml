@@ -1,0 +1,81 @@
+name: ayush-rag-poc
+
+x-environment: &environment
+  DATABASE_URL: postgresql://ayush:ayush@postgres:5432/ayush
+  REDIS_URL: redis://valkey:6379/0
+  CLASSICAL_URL: http://classical:8000
+  PHARMACOPEIA_URL: http://pharmacopeia:8000
+  CHEMISTRY_URL: http://chemistry:8000
+  CACHE_TTL_SECONDS: 60
+
+x-app: &app
+  build: .
+  environment: *environment
+  depends_on:
+    postgres:
+      condition: service_healthy
+    valkey:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ayush
+      POSTGRES_USER: ayush
+      POSTGRES_PASSWORD: ayush
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ayush -d ayush"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep PONG"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  api:
+    <<: *app
+    environment:
+      <<: *environment
+      ROLE: coordinator
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "scripts/healthcheck.py"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  classical:
+    <<: *app
+    environment:
+      <<: *environment
+      ROLE: classical
+
+  pharmacopeia:
+    <<: *app
+    environment:
+      <<: *environment
+      ROLE: pharmacopeia
+
+  chemistry:
+    <<: *app
+    environment:
+      <<: *environment
+      ROLE: chemistry
+
+  tester:
+    <<: *app
+    profiles: ["test"]
+    command: ["python", "scripts/smoke.py"]
+    environment:
+      <<: *environment
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy

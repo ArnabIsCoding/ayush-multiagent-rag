@@ -1,6 +1,30 @@
 # AYUSH Multi-Agent RAG
 
-Local-first AYUSH knowledge synthesis. The first code slice is a **device diagnostics and host discovery script**; the RAG application is not implemented yet.
+Local-first AYUSH knowledge synthesis. The repository now contains device diagnostics plus a **containerized architecture proof of concept**; it is not yet a corpus-backed AYUSH application.
+
+## Run the proof-of-concept stack
+
+The container stack tests the architecture with synthetic, non-medical fixture data. It starts PostgreSQL with pgvector, Valkey, one coordinator, and three source-role workers (`classical`, `pharmacopeia`, and `chemistry`). Worker queries use fixture text matching plus the pgvector distance operator, so the test also proves the database extension is available. The coordinator queries workers concurrently, preserves their citations, caches completed answers, and abstains when the fixture corpus contains no evidence.
+
+Requires Docker Compose. It does not download or run a language model, train an embedding model, ingest AYUSH source texts, or provide medical guidance.
+
+```powershell
+./scripts/run-compose-tests.ps1
+```
+
+```sh
+sh scripts/run-compose-tests.sh
+```
+
+The command builds the shared application image, starts the test profile, verifies an uncached cited answer for `Tulsi`, verifies the cache path, verifies abstention for an unknown herb, and tears the containers and volumes down. To inspect the stack manually, run `docker compose up --build`, then post `{"question":"Tulsi"}` to `http://localhost:8000/answer`.
+
+Run the focused tests without containers:
+
+```sh
+python -m pytest -q
+```
+
+The [evaluation](docs/PRACTICAL_EVALUATION.md) It is plausible that this many services are too slow and memory-heavy for a real student-device deployment.
 
 ## Run diagnostics
 
